@@ -104,9 +104,57 @@ def real_spin(page):
     assert page.inner_text('#task') in ('英語', '読書')
 
 
+def break_editing(page):
+    page.goto(URL)
+    add_tasks(page, '英語', '読書')
+    page.evaluate('() => { const f = playAlarm; window.alarms = []; playAlarm = k => { alarms.push(k); f(k); }; }')
+    page.click('#start')
+    page.wait_for_selector('#clock')
+    assert not page.is_visible('#list')
+    page.evaluate('data.session.until=0;tick()')
+    # Home is back, the small timer keeps running, and nothing overflows.
+    assert page.evaluate('alarms') == [0, 1] and page.evaluate('audio.state') == 'running'
+    assert page.is_visible('#list') and not page.is_visible('#start')
+    assert page.locator('#stage').bounding_box()['height'] < 100
+    before = page.inner_text('#clock')
+    page.click('#add')
+    page.locator('#list input[placeholder]').last.type('写真 整理')  # Space must not pause
+    assert page.evaluate('names') == ['英語', '読書', '写真 整理']
+    page.locator('input[type=range]').first.press('ArrowRight')
+    assert page.evaluate('weights.reduce((a, b) => a + b)') == 100
+    page.locator('#list button').nth(1).click()
+    assert page.evaluate('names') == ['英語', '写真 整理']
+    page.wait_for_function('t => $("#clock").innerText !== t', arg=before)
+    assert not page.is_visible('#controls')
+    page.click('#clock')
+    assert page.is_visible('#skip')
+    assert page.evaluate('document.documentElement.scrollWidth') == 375
+    page.reload()
+    assert page.inner_text('#task') == '休憩' and page.is_visible('#list')
+    page.click('#resume')
+    # An open dialog must not cover the next draw.
+    page.click('#settings')
+    page.evaluate('data.session.until=0;tick()')
+    assert not page.is_visible('dialog')
+    page.wait_for_function('data.session && !data.session.mode')
+    assert page.evaluate('data.round') == 2 and not page.is_visible('#list')
+    # With no drawable task the app waits at home instead of spinning.
+    page.evaluate('data.session.until=0;tick()')
+    page.locator('#list button').first.click()
+    page.locator('#list button').first.click()
+    page.evaluate('data.session.until=0;tick()')
+    assert not page.is_visible('#stage') and page.is_disabled('#start')
+    assert page.title() == 'Roulette Pomo' and page.evaluate('data.round') == 3
+    add_tasks(page, '料理')
+    page.click('#start')
+    page.wait_for_selector('#clock')
+    assert page.inner_text('#task') == '料理'
+    page.wait_for_function('audio.state === "suspended"')
+
+
 def background_tab(page):
-    # Hidden tabs get no animation frames, but the next session must still start.
-    page.add_init_script('window.requestAnimationFrame = () => 0')
+    # Hidden tabs get no animation frames and throttled intervals, but the next session must still start.
+    page.add_init_script('window.requestAnimationFrame = window.setInterval = () => 0')
     page.goto(URL)
     add_tasks(page, '英語')
     page.click('#start')
@@ -130,4 +178,4 @@ def run(scenario):
 
 if __name__ == '__main__':
     with ThreadPoolExecutor() as pool:
-        list(pool.map(run, [timer_cycle, task_storage, landing, real_spin, background_tab]))
+        list(pool.map(run, [timer_cycle, task_storage, break_editing, landing, real_spin, background_tab]))

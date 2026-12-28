@@ -311,6 +311,40 @@
       font-size: 23px;
       overflow-wrap: anywhere;
     }
+    /* 休憩中はタイマーを上端の帯に縮め、下にホーム画面を出す */
+    .break #stage {
+      position: sticky;
+      top: 10px;
+      z-index: 2;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 6px 18px;
+      width: min(1040px, 92%);
+      min-height: 68px;
+      margin: 10px auto 0;
+      padding: 8px 16px;
+      background: #7fdac3;
+      border: 2px solid;
+      border-radius: 18px;
+      box-shadow: 3px 4px var(--ink);
+      cursor: pointer;
+    }
+    .break #task {
+      font-size: 17px;
+      margin: 0;
+    }
+    .break #clock {
+      font-size: 34px;
+    }
+    .break footer {
+      margin: 0;
+      gap: 8px;
+    }
+    .break #start {
+      display: none;
+    }
     em {
       position: fixed;
       top: -5vh;
@@ -352,6 +386,14 @@
       }
     }
   </style>
+  <div id="stage" hidden>
+    <h1 id="task"></h1>
+    <div id="clock" role="timer"></div>
+    <footer hidden id="controls">
+      <button id="resume">再開</button><button id="skip">次へ</button
+      ><button id="end">終了</button>
+    </footer>
+  </div>
   <main>
     <header>
       <strong><i>✳</i>Roulette Pomo</strong
@@ -396,14 +438,6 @@
       </footer>
     </form>
   </dialog>
-  <div id="stage" hidden>
-    <h1 id="task"></h1>
-    <div id="clock" role="timer"></div>
-    <footer hidden id="controls">
-      <button id="resume">再開</button><button id="skip">次へ</button
-      ><button id="end">終了</button>
-    </footer>
-  </div>
   <script>
     const $ = (s) => document.querySelector(s),
       key = "roulette-pomo.v1";
@@ -727,7 +761,41 @@
       source.start(audio.currentTime + delay);
     }
 
+    // 各音は [鳴らし始める秒, 周波数]
+    const ALARMS = [
+      [0, 0.16, 0.32].map((t, i) => [t, [659, 880, 1319][i]]), // 作業開始
+      [0, 0.3, 0.6, 1.2, 1.5, 1.8].map((t, i) => [t, [1047, 880, 698][i % 3]]), // 作業終了・休憩開始
+      [0, 0.15, 0.3, 0.8, 0.95, 1.1].map((t) => [t, 988]), // 休憩終了
+    ];
+    let ringing = 0;
+    function playAlarm(kind) {
+      if (!audio) return;
+      audio.resume();
+      ALARMS[kind].forEach(([delay, pitch]) => {
+        let tone = audio.createOscillator(),
+          gain = audio.createGain(),
+          at = audio.currentTime + 0.05 + delay;
+        tone.type = "triangle";
+        tone.frequency.value = pitch;
+        gain.gain.setValueAtTime(0, at);
+        gain.gain.linearRampToValueAtTime(0.45, at + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.001, at + 0.7);
+        tone.connect(gain).connect(audio.destination);
+        tone.start(at);
+        tone.stop(at + 0.7);
+        ringing++;
+        // 鳴り終わったら次の出番まで音声を止めておく
+        tone.onended = () => {
+          if (!--ringing && document.body.className !== "spin") audio.suspend();
+        };
+      });
+    }
+
+    let spinFrame; // 回転中だけ入る
     function spin() {
+      // 休憩中の編集が途中でも、入力を確定させてから回す
+      document.activeElement?.blur();
+      dialog.close();
       document.body.className = "spin";
       $("main").hidden = false;
       stage.hidden = true;
@@ -754,12 +822,12 @@
         bend = s.bend || bend * Math.exp((from - now) / 0.025);
         paint(s.angle, bend);
         if (s.done) {
-          clearInterval(timer);
+          spinFrame = null;
           finish(s, slow);
         }
       };
-      // 裏のタブでは描画コールバックが止まるため、タイマーでも進める
-      const timer = setInterval(frame, 250);
+      // 裏のタブでは描画コールバックが止まるため、beat でも進める
+      spinFrame = frame;
       const loop = () => {
         frame();
         if (!s.done) requestAnimationFrame(loop);
@@ -785,21 +853,21 @@
           document.body.append(el);
           el.onanimationend = () => el.remove();
         }
-      setTimeout(() => {
-        audio?.suspend();
-        begin(0, name);
-      }, 1200);
+      setTimeout(() => begin(0, name), 1200);
     }
     $("#start").onclick = spin;
     function begin(mode, title) {
       data.session = { mode, title, until: Date.now() + times[mode] * 60000 };
       save();
+      playAlarm(mode ? 1 : 0);
+      if (mode) render();
       show();
     }
     function show() {
-      $("main").hidden = true;
+      let rest = data.session.mode > 0;
+      $("main").hidden = !rest;
       stage.hidden = false;
-      document.body.className = "";
+      document.body.className = rest ? "break" : "";
       $("#task").textContent = data.session.title;
       controls.hidden = data.session.remaining == null;
       tick();
@@ -807,15 +875,19 @@
     function next() {
       let s = data.session;
       delete data.session;
-      save();
-      if (s.mode) {
-        data.round = s.mode === 2 ? 1 : data.round + 1;
-        save();
-        spin();
-      } else {
+      if (!s.mode) {
         let long = data.round >= times[3];
-        begin(long ? 2 : 1, long ? "長休憩" : "休憩");
+        return begin(long ? 2 : 1, long ? "長休憩" : "休憩");
       }
+      data.round = s.mode === 2 ? 1 : Math.min(times[3], data.round + 1);
+      save();
+      playAlarm(2);
+      if (!$("#start").disabled) return spin();
+      // 休憩中の編集でタスクが空や名前なしになったら、回さずホームで待つ
+      stage.hidden = true;
+      document.body.className = "";
+      document.title = "Roulette Pomo";
+      $("small").textContent = "休憩終了　•　タスクを入力してスタート";
     }
     function tick() {
       let s = data.session;
@@ -844,7 +916,7 @@
       if (!e.target.closest("footer")) toggle();
     };
     document.onkeydown = (e) => {
-      if (data.session && e.code === "Space" && e.target.tagName !== "BUTTON") {
+      if (data.session && e.code === "Space" && !e.target.closest("button, input")) {
         e.preventDefault();
         if (!e.repeat) toggle();
       }
@@ -859,6 +931,16 @@
     };
     render();
     if (data.session) show();
-    setInterval(tick, 250);
+    function beat() {
+      tick();
+      spinFrame?.();
+    }
+    setInterval(beat, 250);
+    // 裏のタブのタイマーは最長1分間隔まで間引かれてアラートが遅れるため、
+    // 間引かれない Worker からも刻む
+    try {
+      let code = new Blob(["setInterval(() => postMessage(0), 250)"]);
+      new Worker(URL.createObjectURL(code)).onmessage = beat;
+    } catch {}
   </script>
 </html>
