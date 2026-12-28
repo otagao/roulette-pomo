@@ -5,6 +5,12 @@
     content="width=device-width, initial-scale=1"
   />
   <title>Roulette Pomo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=LINE+Seed+JP:wght@400;700;800&display=swap"
+  />
   <style>
     * {
       box-sizing: border-box;
@@ -18,7 +24,7 @@
         radial-gradient(#ddd8c9 0.85px, transparent 1px) 0 0/19px 19px,
         #f7f4e9;
       font:
-        16px Arial,
+        16px "LINE Seed JP",
         "Yu Gothic",
         sans-serif;
     }
@@ -63,7 +69,9 @@
       border-bottom: 2px solid;
     }
     strong {
-      font: bold italic clamp(20px, 4vw, 30px) Arial;
+      font-size: clamp(20px, 4vw, 30px);
+      font-weight: 800;
+      font-style: italic;
       letter-spacing: -1.4px;
     }
     strong i {
@@ -86,18 +94,26 @@
       text-align: center;
       position: relative;
     }
-    #disc {
-      overflow: hidden;
+    #wheel {
       position: relative;
       width: 93%;
       margin: auto;
-      aspect-ratio: 1;
-      border: 12px solid;
-      border-radius: 50%;
-      box-shadow:
-        0 7px var(--ink),
-        0 0 0 3px var(--paper) inset;
       container-type: inline-size;
+    }
+    #frame {
+      overflow: hidden;
+      position: relative;
+      aspect-ratio: 1;
+      border: 2.6cqw solid;
+      border-radius: 50%;
+      box-shadow: 0 7px var(--ink);
+    }
+    #disc {
+      position: absolute;
+      inset: -1px;
+      border-radius: 50%;
+      box-shadow: 0 0 0 4px var(--paper) inset;
+      will-change: transform;
     }
     #disc:after {
       content: "✦";
@@ -108,28 +124,40 @@
       border-radius: 50%;
       display: grid;
       place-items: center;
-      font-size: 15cqw;
+      font-size: 14cqw;
+      line-height: 1;
     }
     #disc span {
       position: absolute;
       inset: 0;
       display: grid;
       place-items: center;
-      font-weight: 900;
-      font-size: 4.6cqw;
+      font-weight: 800;
+      font-size: 4.4cqw;
+    }
+    #disc i {
+      position: absolute;
+      top: calc(50% - 0.6cqw);
+      left: calc(50% - 0.6cqw);
+      width: 1.2cqw;
+      height: 1.2cqw;
+      border-radius: 50%;
+      background: var(--ink);
     }
     #pin {
       position: absolute;
-      top: -21px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 48px;
+      top: -5cqw;
+      left: 44.8cqw;
+      width: 10.4cqw;
       z-index: 1;
+      overflow: visible;
+      transform-origin: 50% 27.8%;
     }
     small {
       display: block;
       margin: 32px 0 0;
-      font: bold 14px monospace;
+      font-size: 14px;
+      font-weight: bold;
       letter-spacing: 2px;
     }
     section,
@@ -182,7 +210,9 @@
       touch-action: none;
     }
     output {
-      font: bold 15px monospace;
+      font-size: 15px;
+      font-weight: bold;
+      font-variant-numeric: tabular-nums;
       min-width: 4ch;
       text-align: right;
     }
@@ -250,9 +280,16 @@
       margin: auto;
     }
     #clock {
-      font: bold min(24vw, 34vh) Arial;
+      font-size: min(24vw, 34vh);
+      font-weight: bold;
+      line-height: 1.2;
       letter-spacing: -0.055em;
       font-variant-numeric: tabular-nums;
+    }
+    /* LINE Seed JP の数字は等幅でないため、桁ごとに幅を固定する */
+    #clock span {
+      display: inline-block;
+      width: 0.68em;
     }
     footer {
       justify-content: center;
@@ -322,17 +359,19 @@
     </header>
     <article>
       <aside>
-        <svg id="pin" viewBox="0 0 48 54">
-          <path
-            d="M4 5Q24 -1 44 5L24 49Z"
-            stroke="#202035"
-            stroke-width="4"
-            stroke-linejoin="round"
-            fill="#fffdf6"
-          />
-          <circle fill="#202035" cx="24" cy="15" r="5" />
-        </svg>
-        <div id="disc"></div>
+        <div id="wheel">
+          <svg id="pin" viewBox="0 0 48 54">
+            <path
+              d="M4 5Q24 -1 44 5L24 48Z"
+              stroke="#202035"
+              stroke-width="3.5"
+              stroke-linejoin="round"
+              fill="#fffdf6"
+            />
+            <circle fill="#202035" cx="24" cy="15" r="5" />
+          </svg>
+          <div id="frame"><div id="disc"></div></div>
+        </div>
         <small></small>
       </aside>
       <section>
@@ -382,11 +421,20 @@
     try {
       data = JSON.parse(localStorage.getItem(key));
     } catch {}
-    data ??= {
-      names: ["イラスト", "英語", "プログラミング", "読書"],
-      weights: [30, 25, 25, 20],
+    // 旧版が自動保存していたサンプルタスクは、未編集なら取り除く
+    if (
+      data &&
+      !data.session &&
+      data.names + "" === "イラスト,英語,プログラミング,読書" &&
+      data.weights + "" === "30,25,25,20"
+    )
+      data.names = data.weights = null;
+    data = {
       times: [25, 5, 20, 4],
       round: 1,
+      ...data,
+      names: data?.names ?? [],
+      weights: data?.weights ?? [],
     };
     const { names, weights, times } = data,
       disc = $("#disc"),
@@ -445,10 +493,14 @@
         row.querySelector("output").textContent = w + "%";
         row.querySelector("[type=range]").value = w;
       });
-      disc.style.background = "conic-gradient(" + stops.join(",") + ")";
+      disc.style.background = stops.length
+        ? "conic-gradient(" + stops.join(",") + ")"
+        : "#ece7da";
+      setPegs();
+      paint(theta, 0);
       $("small").textContent =
         "ROUND " + data.round + " / " + times[3] + "　•　" + times[0] + " MIN";
-      $("#start").disabled = names.some((n) => !n.trim());
+      $("#start").disabled = !names.length || names.some((n) => !n.trim());
       save();
     }
     function render() {
@@ -467,7 +519,7 @@
           draw();
         };
         range.max = 101 - names.length;
-        range.disabled = del.disabled = names.length === 1;
+        range.disabled = names.length === 1;
         range.ariaLabel = "確率 " + (i + 1);
         del.ariaLabel = "削除 " + (i + 1);
         range.style.accentColor = row.firstChild.style.backgroundColor =
@@ -492,6 +544,13 @@
         };
         $("#list").append(row);
       });
+      if (!names.length) {
+        let empty = document.createElement("p");
+        empty.textContent =
+          "まだタスクがありません。「＋ タスクを追加」から登録してください。";
+        $("#list").append(empty);
+      }
+      $("#equal").disabled = names.length < 2;
       $("#add").disabled = names.length >= colors.length;
       draw();
     }
@@ -505,7 +564,7 @@
     };
     $("#add").onclick = () => {
       names.push("");
-      weights.push(100 / weights.length);
+      weights.push(100 / (weights.length || 1));
       normalize();
       $("#list .row:last-child input").focus();
     };
@@ -540,48 +599,196 @@
       dialog.close();
       draw();
     };
-    function spin() {
+    /* ルーレットの物理。角度は度、時間は秒、時計回りが正。
+       ペグは盤と一緒に回り、固定された針を押しのけて通過する。針のばねに
+       勝てなくなったペグの手前で押し戻され、摩擦で静止する。 */
+    const DT = 1 / 1000, // 積分の刻み
+      TOUCH = 1.6, // 針の中心からこの角度まで近づくとペグが触れる
+      BARRIER = 700, // ペグ1本が針を押しのけるのに要るエネルギー
+      REBOUND = 0.6, // 針が押し戻すときに返す力の割合
+      RUB = 25, // 軸の摩擦による減速
+      DRAG = 0.12, // 速度に比例する抵抗
+      PUSH = 0.35; // 手で押している時間
+    let pegs = [], // 各ペグの盤上の角度
+      owners = [], // ペグ i と i+1 の間がどのタスクか
+      slip, // 針がこの角度まで曲がるとペグが抜ける
+      theta = -1.8; // 盤の角度。初期値は針がペグに重ならない位置
+    const mod = (i, n) => ((i % n) + n) % n;
+    function setPegs() {
+      let pos = 0,
+        gap = 360;
+      pegs = [];
+      owners = [];
+      // 境界には必ずペグを置き、その間を約15度ごとに分ける
+      (weights.length ? weights : [100]).forEach((w, i) => {
+        let n = Math.max(1, Math.round(w * 0.24)),
+          size = (w * 3.6) / n;
+        for (let j = 0; j < n; j++) {
+          pegs.push(pos + j * size);
+          owners.push(i);
+        }
+        pos += w * 3.6;
+        gap = Math.min(gap, size);
+      });
+      slip = Math.min(TOUCH + 4, gap - 0.05);
+      pegs.forEach((angle) => {
+        let peg = document.createElement("i");
+        peg.style.transform = "rotate(" + angle + "deg) translateY(-45cqw)";
+        disc.append(peg);
+      });
+    }
+    function pegAt(i) {
+      let m = mod(i, pegs.length);
+      return pegs[m] + ((i - m) / pegs.length) * 360;
+    }
+    function launch(speed) {
+      let angle = -mod(-theta, 360);
+      return {
+        angle,
+        speed: 0,
+        push: speed / PUSH,
+        time: 0,
+        gap: pegs.findLastIndex((p) => p <= -angle), // 針がいるペグの間
+        bend: 0, // 針の曲がり
+        done: false,
+      };
+    }
+    // 1刻み進める。ペグが針に当たった瞬間はその速さを返す
+    function step(s) {
+      let ahead = pegAt(s.gap) + s.angle + TOUCH,
+        behind = pegAt(s.gap + 1) + s.angle - TOUCH,
+        was = s.bend,
+        hit = 0;
+      s.bend = ahead > 0 ? ahead : behind < 0 ? behind : 0;
+      if (s.bend && !was) hit = Math.abs(s.speed);
+      if (Math.abs(s.bend) > slip) {
+        s.gap -= Math.sign(s.bend);
+        s.bend = 0;
+      }
+      let spring = ((-2 * BARRIER) / slip ** 2) * s.bend;
+      if (s.bend * s.speed <= 0) spring *= REBOUND;
+      let pushing = s.time < PUSH;
+      s.speed += (spring - DRAG * s.speed + (pushing ? s.push : 0)) * DT;
+      s.speed =
+        Math.sign(s.speed) * Math.max(0, Math.abs(s.speed) - RUB * DT);
+      s.angle += s.speed * DT;
+      s.time += DT;
+      s.done = !pushing && !s.speed && Math.abs(spring) <= RUB;
+      return hit;
+    }
+    const winner = (s) => owners[mod(s.gap, pegs.length)];
+    // 表示中の確率を厳密に守るため、当たりを重みで引いてから、実際にそこへ
+    // 止まる押し方を試行で探す。回転中の補正は一切しない。
+    function pickLaunch() {
       let r = Math.random() * 100,
-        i = 0;
+        i = 0,
+        speed;
       while (r >= weights[i] && i < weights.length - 1) r -= weights[i++];
-      let center =
-        weights.slice(0, i).reduce((a, b) => a + b, 0) + weights[i] / 2;
+      for (let n = 0; n < 3000; n++) {
+        speed = 650 + Math.random() * 450;
+        let trial = launch(speed);
+        while (!trial.done) step(trial);
+        if (winner(trial) === i) break;
+      }
+      return launch(speed);
+    }
+    function paint(angle, bend) {
+      disc.style.transform = "rotate(" + angle + "deg)";
+      // 45cqw はペグの回転半径、6.1cqw は針の支点からペグまでの距離
+      let lean = Math.atan((bend * Math.PI * 45) / 180 / 6.1);
+      $("#pin").style.transform = "rotate(" + -lean + "rad)";
+    }
+
+    let audio, clack;
+    function unlockAudio() {
+      if (audio || !window.AudioContext) return;
+      audio = new AudioContext();
+      clack = audio.createBuffer(1, audio.sampleRate * 0.05, audio.sampleRate);
+      let wave = clack.getChannelData(0);
+      for (let i = 0; i < wave.length; i++) {
+        let t = i / audio.sampleRate;
+        wave[i] =
+          0.5 * (Math.random() * 2 - 1) * Math.exp(-t * 260) +
+          0.4 * Math.sin(t * 2 * Math.PI * 1900) * Math.exp(-t * 140) +
+          0.3 * Math.sin(t * 2 * Math.PI * 820) * Math.exp(-t * 100);
+      }
+    }
+    // 音声は操作後にしか鳴らせないので、最初の操作で用意する
+    addEventListener("click", unlockAudio, true);
+    addEventListener("keydown", unlockAudio, true);
+    function playClack(speed, delay) {
+      if (audio?.state !== "running") return;
+      let source = audio.createBufferSource(),
+        gain = audio.createGain();
+      source.buffer = clack;
+      source.playbackRate.value = 0.94 + Math.random() * 0.12;
+      gain.gain.value = 0.12 + 0.4 * Math.min(1, speed / 500);
+      source.connect(gain).connect(audio.destination);
+      source.start(audio.currentTime + delay);
+    }
+
+    function spin() {
       document.body.className = "spin";
       $("main").hidden = false;
       stage.hidden = true;
       scrollTo(0, 0);
       $("small").textContent = "抽選中…";
-      let slow = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      disc
-        .animate(
-          [
-            { transform: "rotate(0deg)" },
-            { transform: "rotate(" + (2160 - center * 3.6) + "deg)" },
-          ],
-          {
-            duration: slow ? 0 : 3300,
-            easing: "cubic-bezier(.12,.62,.14,1)",
-            fill: "forwards",
-          },
-        )
-        .finished.then(() => {
-          $("small").textContent = names[i];
-          if (!slow)
-            for (let j = 0; j < 65; j++) {
-              let el = document.createElement("em");
-              el.style.cssText =
-                "left:" +
-                Math.random() * 94 +
-                "%;background:" +
-                colors[j % 8] +
-                ";animation-delay:" +
-                Math.random() * 0.18 +
-                "s";
-              document.body.append(el);
-              el.onanimationend = () => el.remove();
-            }
-          setTimeout(() => begin(0, names[i]), 1200);
-        });
+      audio?.resume();
+      let slow = matchMedia("(prefers-reduced-motion: reduce)").matches,
+        s = pickLaunch();
+      if (slow) {
+        while (!s.done) step(s);
+        return finish(s, slow);
+      }
+      let start = performance.now(),
+        bend = 0;
+      const frame = () => {
+        if (s.done) return;
+        let from = s.time,
+          now = (performance.now() - start) / 1000;
+        while (!s.done && s.time < now) {
+          let hit = step(s);
+          if (hit > 2 && now - from < 0.1) playClack(hit, s.time - from);
+        }
+        // 抜けた針は一瞬で戻る
+        bend = s.bend || bend * Math.exp((from - now) / 0.025);
+        paint(s.angle, bend);
+        if (s.done) {
+          clearInterval(timer);
+          finish(s, slow);
+        }
+      };
+      // 裏のタブでは描画コールバックが止まるため、タイマーでも進める
+      const timer = setInterval(frame, 250);
+      const loop = () => {
+        frame();
+        if (!s.done) requestAnimationFrame(loop);
+      };
+      requestAnimationFrame(loop);
+    }
+    function finish(s, slow) {
+      let name = names[winner(s)];
+      theta = s.angle;
+      paint(theta, s.bend);
+      $("small").textContent = name;
+      if (!slow)
+        for (let j = 0; j < 65; j++) {
+          let el = document.createElement("em");
+          el.style.cssText =
+            "left:" +
+            Math.random() * 94 +
+            "%;background:" +
+            colors[j % 8] +
+            ";animation-delay:" +
+            Math.random() * 0.18 +
+            "s";
+          document.body.append(el);
+          el.onanimationend = () => el.remove();
+        }
+      setTimeout(() => {
+        audio?.suspend();
+        begin(0, name);
+      }, 1200);
     }
     $("#start").onclick = spin;
     function begin(mode, title) {
@@ -593,7 +800,6 @@
       $("main").hidden = true;
       stage.hidden = false;
       document.body.className = "";
-      disc.getAnimations().forEach((a) => a.cancel());
       $("#task").textContent = data.session.title;
       controls.hidden = data.session.remaining == null;
       tick();
@@ -619,7 +825,8 @@
       let str = [Math.floor(seconds / 60), seconds % 60]
         .map((x) => String(x).padStart(2, "0"))
         .join(":");
-      $("#clock").textContent = str;
+      if ($("#clock").textContent !== str)
+        $("#clock").innerHTML = str.replace(/\d/g, "<span>$&</span>");
       document.title = str + " · " + s.title;
     }
     function toggle() {
