@@ -1,0 +1,373 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  --ink: #202035;
+  --paper: #fffdf6;
+  margin: 0;
+  color: var(--ink);
+  background:
+    radial-gradient(#ddd8c9 0.85px, transparent 1px) 0 0/19px 19px,
+    #f7f4e9;
+  font:
+    16px "LINE Seed JP",
+    "Yu Gothic",
+    sans-serif;
+}
+[hidden] {
+  display: none !important;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+  border: 0;
+  background: none;
+  font-weight: bold;
+  padding: 9px;
+}
+button:hover {
+  background: #2020350e;
+}
+button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+header,
+article,
+.row,
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+header,
+article {
+  width: min(1040px, 92%);
+  margin: auto;
+}
+header {
+  padding: 25px 0;
+  border-bottom: 2px solid;
+}
+strong {
+  font-size: clamp(20px, 4vw, 30px);
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: -1.4px;
+}
+strong i {
+  background: #ff875e;
+  border: 2px solid;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  width: 1.35em;
+  height: 1.35em;
+  margin-right: 8px;
+  font-style: normal;
+}
+article {
+  padding: 60px 0;
+  gap: 6%;
+}
+aside {
+  width: 49%;
+  text-align: center;
+  position: relative;
+}
+#wheel {
+  position: relative;
+  width: 93%;
+  margin: auto;
+  container-type: inline-size;
+}
+#frame {
+  overflow: hidden;
+  position: relative;
+  aspect-ratio: 1;
+  border: 2.6cqw solid;
+  border-radius: 50%;
+  box-shadow: 0 7px var(--ink);
+}
+#disc {
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px var(--paper) inset;
+  will-change: transform;
+}
+#disc:after {
+  content: "✦";
+  position: absolute;
+  inset: 39%;
+  background: var(--paper);
+  border: 4px solid;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 14cqw;
+  line-height: 1;
+}
+#disc span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 4.4cqw;
+}
+#disc i {
+  position: absolute;
+  top: calc(50% - 0.6cqw);
+  left: calc(50% - 0.6cqw);
+  width: 1.2cqw;
+  height: 1.2cqw;
+  border-radius: 50%;
+  background: var(--ink);
+}
+#pin {
+  position: absolute;
+  top: -5cqw;
+  left: 44.8cqw;
+  width: 10.4cqw;
+  z-index: 1;
+  overflow: visible;
+  transform-origin: 50% 27.8%;
+}
+small {
+  display: block;
+  margin: 32px 0 0;
+  font-size: 14px;
+  font-weight: bold;
+  letter-spacing: 2px;
+}
+section,
+dialog {
+  background: var(--paper);
+  border: 2px solid;
+  border-radius: 22px;
+  padding: 28px;
+  box-shadow: 5px 6px var(--ink);
+  color: inherit;
+}
+section {
+  width: 45%;
+}
+h2 {
+  margin: 0;
+  font-size: 21px;
+}
+p {
+  font-size: 13px;
+  color: #616174;
+  line-height: 1.7;
+}
+.row {
+  border-bottom: 1px solid #e3ded5;
+  padding: 11px 0;
+  gap: 8px;
+}
+b {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 2px solid;
+  flex: none;
+}
+input {
+  border: none;
+  background: none;
+  min-width: 0;
+  width: 100%;
+  font-weight: bold;
+  padding: 5px;
+}
+input[type="range"] {
+  width: 30%;
+  flex: none;
+  cursor: grab;
+  padding: 0;
+  height: 28px;
+  touch-action: none;
+}
+output {
+  font-size: 15px;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+  min-width: 4ch;
+  text-align: right;
+}
+.row button {
+  font-size: 21px;
+  color: #676777;
+  padding: 5px;
+}
+#add {
+  margin: 12px 0 20px;
+  font-size: 14px;
+}
+.primary,
+header button,
+dialog button,
+footer button {
+  border: 2px solid;
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: 2px 3px var(--ink);
+  padding: 10px 16px;
+  font-size: 14px;
+}
+.primary {
+  width: 100%;
+  font-size: 18px;
+  background: #ffda53;
+  padding: 16px;
+  box-shadow: 3px 4px var(--ink);
+}
+button:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+.primary:hover {
+  background: #ffe783;
+}
+dialog::backdrop {
+  background: #20203566;
+}
+dialog {
+  width: min(380px, 92%);
+}
+dialog input {
+  width: 80px;
+  border: 1px solid;
+  border-radius: 8px;
+  text-align: center;
+}
+dialog button {
+  margin-top: 18px;
+}
+#stage {
+  min-height: 100svh;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  background: #f9f8f3;
+  padding: 16px;
+}
+#task {
+  font-size: clamp(22px, 4vw, 52px);
+  overflow-wrap: anywhere;
+  max-width: 90vw;
+  margin: auto;
+}
+#clock {
+  font-size: min(24vw, 34vh);
+  font-weight: bold;
+  line-height: 1.2;
+  letter-spacing: -0.055em;
+  font-variant-numeric: tabular-nums;
+}
+/* LINE Seed JP の数字は等幅でないため、桁ごとに幅を固定する */
+#clock span {
+  display: inline-block;
+  width: 0.68em;
+}
+footer {
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 25px;
+}
+.spin section,
+.spin header {
+  display: none;
+}
+.spin aside {
+  margin: auto;
+  width: min(510px, 90%, 72vh);
+}
+.spin article {
+  min-height: 100svh;
+}
+.spin small {
+  font-size: 23px;
+  overflow-wrap: anywhere;
+}
+/* 休憩中はタイマーを上端の帯に縮め、下にホーム画面を出す */
+.break #stage {
+  position: sticky;
+  top: 10px;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 18px;
+  width: min(1040px, 92%);
+  min-height: 68px;
+  margin: 10px auto 0;
+  padding: 8px 16px;
+  background: #7fdac3;
+  border: 2px solid;
+  border-radius: 18px;
+  box-shadow: 3px 4px var(--ink);
+  cursor: pointer;
+}
+.break #task {
+  font-size: 17px;
+  margin: 0;
+}
+.break #clock {
+  font-size: 34px;
+}
+.break footer {
+  margin: 0;
+  gap: 8px;
+}
+.break #start {
+  display: none;
+}
+em {
+  position: fixed;
+  top: -5vh;
+  width: 10px;
+  height: 18px;
+  animation: fall 1s forwards;
+  pointer-events: none;
+}
+@keyframes fall {
+  to {
+    transform: translate(8vw, 110vh) rotate(600deg);
+  }
+}
+@media (max-width: 760px) {
+  article {
+    flex-direction: column;
+    padding: 36px 0;
+    gap: 20px;
+  }
+  aside {
+    width: min(78%, 340px);
+  }
+  section {
+    width: 100%;
+    padding: 19px;
+  }
+  header {
+    padding: 15px 0;
+  }
+  small {
+    margin-top: 21px;
+    font-size: 12px;
+  }
+  header button {
+    padding: 8px;
+  }
+  footer button {
+    padding: 10px;
+  }
+}
