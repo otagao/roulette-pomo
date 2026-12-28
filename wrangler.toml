@@ -1,0 +1,10 @@
+name = "roulette-pomo-router"
+main = "worker.mjs"
+compatibility_date = "2025-10-01"
+workers_dev = false
+routes = [
+  { pattern = "tools.otagao.net/roulette-pomo", zone_name = "otagao.net" },
+  { pattern = "tools.otagao.net/roulette-pomo/", zone_name = "otagao.net" }
+]
+[vars]
+PAGES_ORIGIN = "https://roulette-pomo.pages.dev/"
