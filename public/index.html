@@ -1,0 +1,657 @@
+<!doctype html>
+<html lang="ja">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  />
+  <title>Roulette Pomo</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      --ink: #202035;
+      --paper: #fffdf6;
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(#ddd8c9 0.85px, transparent 1px) 0 0/19px 19px,
+        #f7f4e9;
+      font:
+        16px Arial,
+        "Yu Gothic",
+        sans-serif;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    button,
+    input {
+      font: inherit;
+      color: inherit;
+    }
+    button {
+      cursor: pointer;
+      border: 0;
+      background: none;
+      font-weight: bold;
+      padding: 9px;
+    }
+    button:hover {
+      background: #2020350e;
+    }
+    button:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+    header,
+    article,
+    .row,
+    footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header,
+    article {
+      width: min(1040px, 92%);
+      margin: auto;
+    }
+    header {
+      padding: 25px 0;
+      border-bottom: 2px solid;
+    }
+    strong {
+      font: bold italic clamp(20px, 4vw, 30px) Arial;
+      letter-spacing: -1.4px;
+    }
+    strong i {
+      background: #ff875e;
+      border: 2px solid;
+      border-radius: 50%;
+      display: inline-grid;
+      place-items: center;
+      width: 1.35em;
+      height: 1.35em;
+      margin-right: 8px;
+      font-style: normal;
+    }
+    article {
+      padding: 60px 0;
+      gap: 6%;
+    }
+    aside {
+      width: 49%;
+      text-align: center;
+      position: relative;
+    }
+    #disc {
+      overflow: hidden;
+      position: relative;
+      width: 93%;
+      margin: auto;
+      aspect-ratio: 1;
+      border: 12px solid;
+      border-radius: 50%;
+      box-shadow:
+        0 7px var(--ink),
+        0 0 0 3px var(--paper) inset;
+      container-type: inline-size;
+    }
+    #disc:after {
+      content: "✦";
+      position: absolute;
+      inset: 39%;
+      background: var(--paper);
+      border: 4px solid;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 15cqw;
+    }
+    #disc span {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 4.6cqw;
+    }
+    #pin {
+      position: absolute;
+      top: -21px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 48px;
+      z-index: 1;
+    }
+    small {
+      display: block;
+      margin: 32px 0 0;
+      font: bold 14px monospace;
+      letter-spacing: 2px;
+    }
+    section,
+    dialog {
+      background: var(--paper);
+      border: 2px solid;
+      border-radius: 22px;
+      padding: 28px;
+      box-shadow: 5px 6px var(--ink);
+      color: inherit;
+    }
+    section {
+      width: 45%;
+    }
+    h2 {
+      margin: 0;
+      font-size: 21px;
+    }
+    p {
+      font-size: 13px;
+      color: #616174;
+      line-height: 1.7;
+    }
+    .row {
+      border-bottom: 1px solid #e3ded5;
+      padding: 11px 0;
+      gap: 8px;
+    }
+    b {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      border: 2px solid;
+      flex: none;
+    }
+    input {
+      border: none;
+      background: none;
+      min-width: 0;
+      width: 100%;
+      font-weight: bold;
+      padding: 5px;
+    }
+    input[type="range"] {
+      width: 30%;
+      flex: none;
+      cursor: grab;
+      padding: 0;
+      height: 28px;
+      touch-action: none;
+    }
+    output {
+      font: bold 15px monospace;
+      min-width: 4ch;
+      text-align: right;
+    }
+    .row button {
+      font-size: 21px;
+      color: #676777;
+      padding: 5px;
+    }
+    #add {
+      margin: 12px 0 20px;
+      font-size: 14px;
+    }
+    .primary,
+    header button,
+    dialog button,
+    footer button {
+      border: 2px solid;
+      border-radius: 12px;
+      background: var(--paper);
+      box-shadow: 2px 3px var(--ink);
+      padding: 10px 16px;
+      font-size: 14px;
+    }
+    .primary {
+      width: 100%;
+      font-size: 18px;
+      background: #ffda53;
+      padding: 16px;
+      box-shadow: 3px 4px var(--ink);
+    }
+    button:active {
+      transform: translateY(2px);
+      box-shadow: none;
+    }
+    .primary:hover {
+      background: #ffe783;
+    }
+    dialog::backdrop {
+      background: #20203566;
+    }
+    dialog {
+      width: min(380px, 92%);
+    }
+    dialog input {
+      width: 80px;
+      border: 1px solid;
+      border-radius: 8px;
+      text-align: center;
+    }
+    dialog button {
+      margin-top: 18px;
+    }
+    #stage {
+      min-height: 100svh;
+      display: grid;
+      place-content: center;
+      text-align: center;
+      background: #f9f8f3;
+      padding: 16px;
+    }
+    #task {
+      font-size: clamp(22px, 4vw, 52px);
+      overflow-wrap: anywhere;
+      max-width: 90vw;
+      margin: auto;
+    }
+    #clock {
+      font: bold min(24vw, 34vh) Arial;
+      letter-spacing: -0.055em;
+      font-variant-numeric: tabular-nums;
+    }
+    footer {
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 25px;
+    }
+    .spin section,
+    .spin header {
+      display: none;
+    }
+    .spin aside {
+      margin: auto;
+      width: min(510px, 90%, 72vh);
+    }
+    .spin article {
+      min-height: 100svh;
+    }
+    .spin small {
+      font-size: 23px;
+      overflow-wrap: anywhere;
+    }
+    em {
+      position: fixed;
+      top: -5vh;
+      width: 10px;
+      height: 18px;
+      animation: fall 1s forwards;
+      pointer-events: none;
+    }
+    @keyframes fall {
+      to {
+        transform: translate(8vw, 110vh) rotate(600deg);
+      }
+    }
+    @media (max-width: 760px) {
+      article {
+        flex-direction: column;
+        padding: 36px 0;
+        gap: 20px;
+      }
+      aside {
+        width: min(78%, 340px);
+      }
+      section {
+        width: 100%;
+        padding: 19px;
+      }
+      header {
+        padding: 15px 0;
+      }
+      small {
+        margin-top: 21px;
+        font-size: 12px;
+      }
+      header button {
+        padding: 8px;
+      }
+      footer button {
+        padding: 10px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <strong><i>✳</i>Roulette Pomo</strong
+      ><button id="settings">⚙　時間設定</button>
+    </header>
+    <article>
+      <aside>
+        <svg id="pin" viewBox="0 0 48 54">
+          <path
+            d="M4 5Q24 -1 44 5L24 49Z"
+            stroke="#202035"
+            stroke-width="4"
+            stroke-linejoin="round"
+            fill="#fffdf6"
+          />
+          <circle fill="#202035" cx="24" cy="15" r="5" />
+        </svg>
+        <div id="disc"></div>
+        <small></small>
+      </aside>
+      <section>
+        <div class="row">
+          <h2>タスク</h2>
+          <button id="equal">均等にする</button>
+        </div>
+        <p>やりたいことをざっくり登録。スライダーで確率を調整できます。</p>
+        <div id="list"></div>
+        <button id="add">＋ タスクを追加</button>
+        <button id="start" class="primary">▶　回してスタート</button>
+      </section>
+    </article>
+  </main>
+  <dialog>
+    <form>
+      <h2>時間設定</h2>
+      <div id="fields"></div>
+      <footer>
+        <button type="button" id="cancel">キャンセル</button
+        ><button>保存</button>
+      </footer>
+    </form>
+  </dialog>
+  <div id="stage" hidden>
+    <h1 id="task"></h1>
+    <div id="clock" role="timer"></div>
+    <footer hidden id="controls">
+      <button id="resume">再開</button><button id="skip">次へ</button
+      ><button id="end">終了</button>
+    </footer>
+  </div>
+  <script>
+    const $ = (s) => document.querySelector(s),
+      key = "roulette-pomo.v1";
+    const colors = [
+      "#ff896e",
+      "#ffda53",
+      "#7fdac3",
+      "#b5a2fa",
+      "#8dcaff",
+      "#ffacc9",
+      "#badc72",
+      "#ffb46d",
+    ];
+    let data;
+    try {
+      data = JSON.parse(localStorage.getItem(key));
+    } catch {}
+    data ??= {
+      names: ["イラスト", "英語", "プログラミング", "読書"],
+      weights: [30, 25, 25, 20],
+      times: [25, 5, 20, 4],
+      round: 1,
+    };
+    const { names, weights, times } = data,
+      disc = $("#disc"),
+      stage = $("#stage"),
+      controls = $("#controls");
+    function save() {
+      try {
+        localStorage.setItem(key, JSON.stringify(data));
+      } catch {}
+    }
+    function distribute(total, values) {
+      let sum = values.reduce((a, b) => a + b, 0),
+        prev = 0;
+      return values.map((v, i) => {
+        let next = Math.min(
+          total - values.length + i + 1,
+          Math.max(
+            prev + 1,
+            Math.round(
+              (total * values.slice(0, i + 1).reduce((a, b) => a + b, 0)) / sum,
+            ),
+          ),
+        );
+        let w = next - prev;
+        prev = next;
+        return w;
+      });
+    }
+    function draw() {
+      let pos = 0,
+        stops = [];
+      disc.replaceChildren();
+      document.querySelectorAll("#list .row").forEach((row, i) => {
+        let w = weights[i],
+          angle = (pos + w / 2) * 3.6;
+        stops.push(
+          "#202035 " + pos + "% " + (pos + 0.13) + "%",
+          colors[i] + " " + (pos + 0.13) + "% " + (pos + w) + "%",
+        );
+        pos += w;
+        let label = document.createElement("span");
+        let limit = Math.min(8, Math.floor(w * 0.35));
+        label.textContent =
+          w < 4
+            ? ""
+            : names[i].length > limit
+              ? names[i].slice(0, limit) + "…"
+              : names[i];
+        label.style.transform =
+          "rotate(" +
+          angle +
+          "deg) translateY(-31%) rotate(" +
+          (angle > 90 && angle < 270 ? 180 : 0) +
+          "deg)";
+        disc.append(label);
+        row.querySelector("output").textContent = w + "%";
+        row.querySelector("[type=range]").value = w;
+      });
+      disc.style.background = "conic-gradient(" + stops.join(",") + ")";
+      $("small").textContent =
+        "ROUND " + data.round + " / " + times[3] + "　•　" + times[0] + " MIN";
+      $("#start").disabled = names.some((n) => !n.trim());
+      save();
+    }
+    function render() {
+      $("#list").replaceChildren();
+      names.forEach((name, i) => {
+        let row = document.createElement("div");
+        row.className = "row";
+        row.innerHTML =
+          '<b></b><input maxlength=40 placeholder="タスク名"><input type=range min=1><output></output><button>×</button>';
+        let [field, range] = row.querySelectorAll("input"),
+          del = row.querySelector("button");
+        field.value = name;
+        field.ariaLabel = "タスク " + (i + 1);
+        field.oninput = () => {
+          names[i] = field.value;
+          draw();
+        };
+        range.max = 101 - names.length;
+        range.disabled = del.disabled = names.length === 1;
+        range.ariaLabel = "確率 " + (i + 1);
+        del.ariaLabel = "削除 " + (i + 1);
+        range.style.accentColor = row.firstChild.style.backgroundColor =
+          colors[i];
+        let base;
+        range.onpointerdown = () => (base = weights.filter((_, j) => i !== j));
+        range.onpointerup = range.onpointercancel = () => (base = null);
+        range.oninput = () => {
+          let n = +range.value,
+            rest = distribute(
+              100 - n,
+              base || weights.filter((_, j) => i !== j),
+            );
+          rest.splice(i, 0, n);
+          weights.splice(0, weights.length, ...rest);
+          draw();
+        };
+        del.onclick = () => {
+          names.splice(i, 1);
+          weights.splice(i, 1);
+          normalize();
+        };
+        $("#list").append(row);
+      });
+      $("#add").disabled = names.length >= colors.length;
+      draw();
+    }
+    function normalize() {
+      weights.splice(0, weights.length, ...distribute(100, weights));
+      render();
+    }
+    $("#equal").onclick = () => {
+      weights.fill(1);
+      normalize();
+    };
+    $("#add").onclick = () => {
+      names.push("");
+      weights.push(100 / weights.length);
+      normalize();
+      $("#list .row:last-child input").focus();
+    };
+    const dialog = $("dialog");
+    $("#settings").onclick = () => {
+      $("#fields").innerHTML = [
+        "作業（分）",
+        "休憩（分）",
+        "長休憩（分）",
+        "長休憩までの作業回数",
+      ]
+        .map(
+          (s, i) =>
+            "<label class=row>" +
+            s +
+            "<input type=number required min=1 max=" +
+            (i === 3 ? 99 : 180) +
+            " value=" +
+            times[i] +
+            "></label>",
+        )
+        .join("");
+      dialog.showModal();
+    };
+    $("#cancel").onclick = () => dialog.close();
+    $("form").onsubmit = (e) => {
+      e.preventDefault();
+      document
+        .querySelectorAll("dialog input")
+        .forEach((el, i) => (times[i] = +el.value));
+      data.round = Math.min(times[3], data.round);
+      dialog.close();
+      draw();
+    };
+    function spin() {
+      let r = Math.random() * 100,
+        i = 0;
+      while (r >= weights[i] && i < weights.length - 1) r -= weights[i++];
+      let center =
+        weights.slice(0, i).reduce((a, b) => a + b, 0) + weights[i] / 2;
+      document.body.className = "spin";
+      $("main").hidden = false;
+      stage.hidden = true;
+      scrollTo(0, 0);
+      $("small").textContent = "抽選中…";
+      let slow = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      disc
+        .animate(
+          [
+            { transform: "rotate(0deg)" },
+            { transform: "rotate(" + (2160 - center * 3.6) + "deg)" },
+          ],
+          {
+            duration: slow ? 0 : 3300,
+            easing: "cubic-bezier(.12,.62,.14,1)",
+            fill: "forwards",
+          },
+        )
+        .finished.then(() => {
+          $("small").textContent = names[i];
+          if (!slow)
+            for (let j = 0; j < 65; j++) {
+              let el = document.createElement("em");
+              el.style.cssText =
+                "left:" +
+                Math.random() * 94 +
+                "%;background:" +
+                colors[j % 8] +
+                ";animation-delay:" +
+                Math.random() * 0.18 +
+                "s";
+              document.body.append(el);
+              el.onanimationend = () => el.remove();
+            }
+          setTimeout(() => begin(0, names[i]), 1200);
+        });
+    }
+    $("#start").onclick = spin;
+    function begin(mode, title) {
+      data.session = { mode, title, until: Date.now() + times[mode] * 60000 };
+      save();
+      show();
+    }
+    function show() {
+      $("main").hidden = true;
+      stage.hidden = false;
+      document.body.className = "";
+      disc.getAnimations().forEach((a) => a.cancel());
+      $("#task").textContent = data.session.title;
+      controls.hidden = data.session.remaining == null;
+      tick();
+    }
+    function next() {
+      let s = data.session;
+      delete data.session;
+      save();
+      if (s.mode) {
+        data.round = s.mode === 2 ? 1 : data.round + 1;
+        save();
+        spin();
+      } else {
+        let long = data.round >= times[3];
+        begin(long ? 2 : 1, long ? "長休憩" : "休憩");
+      }
+    }
+    function tick() {
+      let s = data.session;
+      if (!s) return;
+      let seconds = Math.ceil((s.remaining ?? s.until - Date.now()) / 1000);
+      if (seconds <= 0) return next();
+      let str = [Math.floor(seconds / 60), seconds % 60]
+        .map((x) => String(x).padStart(2, "0"))
+        .join(":");
+      $("#clock").textContent = str;
+      document.title = str + " · " + s.title;
+    }
+    function toggle() {
+      let s = data.session;
+      if (!s) return;
+      if (s.remaining == null) s.remaining = Math.max(1, s.until - Date.now());
+      else {
+        s.until = Date.now() + s.remaining;
+        delete s.remaining;
+      }
+      save();
+      show();
+    }
+    stage.onclick = (e) => {
+      if (!e.target.closest("footer")) toggle();
+    };
+    document.onkeydown = (e) => {
+      if (data.session && e.code === "Space" && e.target.tagName !== "BUTTON") {
+        e.preventDefault();
+        if (!e.repeat) toggle();
+      }
+    };
+    $("#resume").onclick = toggle;
+    $("#skip").onclick = next;
+    $("#end").onclick = () => {
+      delete data.session;
+      data.round = 1;
+      save();
+      location.reload();
+    };
+    render();
+    if (data.session) show();
+    setInterval(tick, 250);
+  </script>
+</html>
